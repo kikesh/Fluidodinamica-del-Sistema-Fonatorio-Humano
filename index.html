@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Palmieri BA 2021 – HTML Flipbook</title>
+  <style>
+    :root{
+      --bg:#111315;
+      --panel:#1b1f24;
+      --panel2:#242a31;
+      --text:#f5f7fa;
+      --muted:#a6b0bb;
+      --accent:#d9dde3;
+      --shadow: 0 18px 40px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top, #222833 0%, #15181d 35%, #0f1114 100%);
+      color:var(--text);
+      overflow:hidden;
+    }
+    .app{
+      height:100%;
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      gap:14px;
+      padding:16px;
+    }
+    .topbar, .bottombar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:10px 14px;
+      background:rgba(20,24,28,.8);
+      backdrop-filter: blur(10px);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:16px;
+      box-shadow: var(--shadow);
+    }
+    .title-wrap{min-width:0}
+    .title{
+      font-size:1rem;
+      font-weight:700;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .subtitle{
+      font-size:.86rem;
+      color:var(--muted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      margin-top:2px;
+    }
+    .controls{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    button, .btn, input[type="number"]{
+      border:1px solid rgba(255,255,255,.12);
+      background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      color:var(--text);
+      border-radius:12px;
+      padding:10px 14px;
+      font:inherit;
+    }
+    button:hover, .btn:hover{background:rgba(255,255,255,.12); cursor:pointer}
+    input[type="number"]{
+      width:74px;
+      text-align:center;
+      padding:9px 8px;
+      background:rgba(255,255,255,.06);
+    }
+    .viewer{
+      min-height:0;
+      display:grid;
+      place-items:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .click-zone{
+      position:absolute;
+      top:0; bottom:0;
+      width:14%;
+      z-index:4;
+    }
+    .click-zone.left{left:0}
+    .click-zone.right{right:0}
+    .click-zone:hover{background:linear-gradient(to var(--dir), rgba(255,255,255,.06), transparent)}
+    .click-zone.left{--dir:right}
+    .click-zone.right{--dir:left}
+
+    .book-shell{
+      width:min(96vw, 1380px);
+      height:min(74vh, 900px);
+      display:grid;
+      place-items:center;
+      perspective:1600px;
+      position:relative;
+    }
+    .book{
+      width:100%;
+      height:100%;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:0;
+      background:#0d0f12;
+      border-radius:18px;
+      overflow:hidden;
+      box-shadow:0 25px 70px rgba(0,0,0,.48);
+      border:1px solid rgba(255,255,255,.08);
+      transform-style:preserve-3d;
+      transition:transform .28s ease;
+    }
+    .book.anim-next{transform:rotateY(-6deg) translateX(-8px)}
+    .book.anim-prev{transform:rotateY(6deg) translateX(8px)}
+    .page-slot{
+      position:relative;
+      background:#171a1f;
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-width:0;
+    }
+    .page-slot + .page-slot{
+      border-left:1px solid rgba(255,255,255,.08);
+      box-shadow: inset 16px 0 32px rgba(0,0,0,.18);
+    }
+    .page-slot.empty{
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.025), rgba(255,255,255,.01)),
+        #16191e;
+    }
+    .page-slot.empty::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(255,255,255,.02) 28px);
+      opacity:.22;
+    }
+    .page{
+      width:100%;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:#f4f1ec;
+      position:relative;
+    }
+    .page img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      object-position:center;
+      display:block;
+      user-select:none;
+      -webkit-user-drag:none;
+      background:white;
+    }
+    .page-number{
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:10px;
+      font-size:.82rem;
+      color:#616975;
+      background:rgba(255,255,255,.8);
+      border:1px solid rgba(0,0,0,.06);
+      border-radius:999px;
+      padding:4px 10px;
+      backdrop-filter: blur(8px);
+    }
+    .hint{
+      color:var(--muted);
+      font-size:.86rem;
+    }
+    .progress{
+      min-width:180px;
+      height:8px;
+      border-radius:999px;
+      background:rgba(255,255,255,.08);
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .progress > span{
+      display:block;
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg, #c8d0db, #eef2f6);
+    }
+    .stack-note{
+      position:absolute;
+      right:18px;
+      bottom:14px;
+      color:rgba(255,255,255,.55);
+      font-size:.75rem;
+    }
+    @media (max-width: 900px){
+      .app{padding:10px}
+      .topbar,.bottombar{padding:10px}
+      .book-shell{width:min(98vw, 860px); height:min(72vh, 900px)}
+      .book{grid-template-columns:1fr}
+      .page-slot.right-slot{display:none}
+      .click-zone{width:22%}
+      .stack-note{display:none}
+      .title{font-size:.95rem}
+      .subtitle,.hint{font-size:.8rem}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title-wrap">
+        <div class="title">Fluidodinamica dell’apparato fonatorio umano</div>
+        <div class="subtitle">Interactive HTML flipbook recreated from the uploaded PDF</div>
+      </div>
+      <div class="controls">
+        <a class="btn" href="Palmieri_BA_2021.pdf" target="_blank" rel="noopener">Open PDF</a>
+      </div>
+    </div>
+
+    <div class="viewer">
+      <div class="click-zone left" id="leftZone" aria-hidden="true"></div>
+      <div class="click-zone right" id="rightZone" aria-hidden="true"></div>
+
+      <div class="book-shell">
+        <div class="book" id="book">
+          <div class="page-slot left-slot" id="leftSlot"></div>
+          <div class="page-slot right-slot" id="rightSlot"></div>
+        </div>
+        <div class="stack-note" id="stackNote"></div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <div class="controls">
+        <button id="prevBtn" aria-label="Previous">◀ Prev</button>
+        <button id="nextBtn" aria-label="Next">Next ▶</button>
+      </div>
+
+      <div class="controls">
+        <span class="hint">Page</span>
+        <input id="pageInput" type="number" min="1" step="1" />
+        <span class="hint" id="pageCount"></span>
+      </div>
+
+      <div class="controls">
+        <div class="progress" aria-hidden="true"><span id="progressFill"></span></div>
+        <span class="hint" id="spreadLabel"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const totalPages = 66;
+    const pages = Array.from({length: totalPages}, (_, i) => `pages/page_${String(i + 1).padStart(3, "0")}.jpg`);
+
+    let currentPage = 1; // left-most logical page
+    const book = document.getElementById('book');
+    const leftSlot = document.getElementById('leftSlot');
+    const rightSlot = document.getElementById('rightSlot');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const pageInput = document.getElementById('pageInput');
+    const pageCount = document.getElementById('pageCount');
+    const spreadLabel = document.getElementById('spreadLabel');
+    const progressFill = document.getElementById('progressFill');
+    const stackNote = document.getElementById('stackNote');
+    const leftZone = document.getElementById('leftZone');
+    const rightZone = document.getElementById('rightZone');
+
+    const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+
+    function makePage(pageNum){
+      const slot = document.createElement('div');
+      slot.className = 'page';
+      const img = document.createElement('img');
+      img.alt = `Page ${pageNum}`;
+      img.src = pages[pageNum - 1];
+      img.loading = pageNum <= 4 ? 'eager' : 'lazy';
+      slot.appendChild(img);
+      const num = document.createElement('div');
+      num.className = 'page-number';
+      num.textContent = pageNum;
+      slot.appendChild(num);
+      return slot;
+    }
+
+    function makeEmpty(){
+      const empty = document.createElement('div');
+      empty.className = 'page-slot empty';
+      return empty;
+    }
+
+    function setSlot(slotEl, pageNum){
+      slotEl.className = slotEl.id === 'rightSlot' ? 'page-slot right-slot' : 'page-slot left-slot';
+      slotEl.innerHTML = '';
+      if (!pageNum || pageNum < 1 || pageNum > totalPages){
+        slotEl.classList.add('empty');
+        return;
+      }
+      slotEl.appendChild(makePage(pageNum));
+    }
+
+    function normalizeDesktopStart(page){
+      if (page <= 1) return 1;
+      return page % 2 === 0 ? page : page - 1;
+    }
+
+    function render(){
+      const mobile = isMobile();
+      if (mobile){
+        currentPage = Math.max(1, Math.min(totalPages, currentPage));
+        setSlot(leftSlot, currentPage);
+        rightSlot.innerHTML = '';
+        spreadLabel.textContent = `Showing ${currentPage} / ${totalPages}`;
+        pageInput.value = currentPage;
+        progressFill.style.width = `${(currentPage / totalPages) * 100}%`;
+      } else {
+        currentPage = normalizeDesktopStart(currentPage);
+        currentPage = Math.max(1, Math.min(totalPages, currentPage));
+        const left = currentPage;
+        const right = currentPage === 1 ? 2 : currentPage + 1;
+        setSlot(leftSlot, left);
+        setSlot(rightSlot, right <= totalPages ? right : null);
+        spreadLabel.textContent = right <= totalPages ? `Spread ${left}–${right}` : `Page ${left}`;
+        pageInput.value = left;
+        progressFill.style.width = `${(Math.min(right, totalPages) / totalPages) * 100}%`;
+      }
+
+      pageCount.textContent = `/ ${totalPages}`;
+      prevBtn.disabled = currentPage <= 1;
+      nextBtn.disabled = isMobile() ? currentPage >= totalPages : (currentPage >= totalPages - 1);
+      stackNote.textContent = isMobile()
+        ? ''
+        : `${Math.max(0, totalPages - (currentPage === 1 ? 2 : currentPage + 1))} pages remaining`;
+    }
+
+    function animate(dir){
+      book.classList.remove('anim-next', 'anim-prev');
+      void book.offsetWidth;
+      book.classList.add(dir === 'next' ? 'anim-next' : 'anim-prev');
+      setTimeout(() => book.classList.remove('anim-next', 'anim-prev'), 260);
+    }
+
+    function next(){
+      if (isMobile()){
+        if (currentPage < totalPages){ currentPage += 1; animate('next'); render(); }
+      } else {
+        if (currentPage === 1){ currentPage = 2; animate('next'); render(); return; }
+        if (currentPage < totalPages - 1){ currentPage += 2; animate('next'); render(); }
+      }
+    }
+
+    function prev(){
+      if (isMobile()){
+        if (currentPage > 1){ currentPage -= 1; animate('prev'); render(); }
+      } else {
+        if (currentPage <= 2){ currentPage = 1; animate('prev'); render(); return; }
+        currentPage -= 2; animate('prev'); render();
+      }
+    }
+
+    prevBtn.addEventListener('click', prev);
+    nextBtn.addEventListener('click', next);
+    leftZone.addEventListener('click', prev);
+    rightZone.addEventListener('click', next);
+
+    pageInput.addEventListener('change', () => {
+      const val = Number(pageInput.value);
+      if (!Number.isFinite(val)) return;
+      currentPage = Math.max(1, Math.min(totalPages, val));
+      render();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+      if (e.key.toLowerCase() === 'home') { currentPage = 1; render(); }
+      if (e.key.toLowerCase() === 'end') { currentPage = totalPages; render(); }
+    });
+
+    window.addEventListener('resize', render);
+
+    // Preload the first few pages for smoother start.
+    [1,2,3,4].forEach(n => { const img = new Image(); img.src = pages[n-1]; });
+
+    render();
+  </script>
+</body>
+</html>
